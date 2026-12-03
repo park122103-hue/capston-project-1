@@ -80,7 +80,7 @@ double QCompiler::getCostOH(int Q_self, int Q_cand) {
 void QCompiler::routing(std::vector<std::pair<int, int>>& routing_list) {
 	// 라우터
 	bool flag = true;
-	while (flag) 
+	while (flag) {
 		if (!doGate(routing_list)) {
 			doSWAP(routing_list);
 		}
