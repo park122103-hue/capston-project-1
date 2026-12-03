@@ -81,7 +81,6 @@ double QCompiler::getCost(int best_q, int Q_cand) const {
 }
 
 // ***** 큐비트 뽑기 기준에 따라 뽑기 *****
-// 아직 짝지어지지 않은 논리 큐비트들 중 하나를 뽑는다. --> A(a)가 가장 큰 a를 뽑는다.
 int QCompiler::getBestQ() const {
 	int best_q = -1;
 	double maxaff = -1;
