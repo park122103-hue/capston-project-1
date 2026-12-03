@@ -13,7 +13,7 @@ public:
     // 생성자, 함수들.
     QCompiler(int num_lq, int num_pq, const std::vector<std::pair<int, int>>& qc, const std::vector<std::pair<int, int>>& edge);
     void mapping(std::vector<int>& layout);
-    void routing(std::vector<std::pair<int, int>>& routing_list, std::vector<std::pair<int, int>>& gate_dist_at_swapstarted, std::vector<std::pair<double, int>>& gate_swapcount_at_swapended);
+    void routing(std::vector<std::pair<int, int>>& routing_list);
 private:
     // 논리 큐비트
     int T;
@@ -46,8 +46,8 @@ private:
     double getCostOH(int Q_self, int Q_cand);
     // routing시 호출되는 함수. getCostOH를 호출하여 비용 오버헤드가 작은 쪽으로 스왑한다. 즉시 실행할 수 있는 게이트가 있으면 즉시 실행한다.
     // 라우팅이므로 스왑 대상은 인접 노드에만 한정된다. (adj)
-    void doSWAP(std::vector<std::pair<int, int>>& routed_gate, std::vector<std::pair<int, int>>& gate_dist_at_swapstarted, std::vector<std::pair<double, int>>& gate_swapcount_at_swapended);
-    bool doGate(std::vector<std::pair<int, int>>& routed_gate, std::vector<std::pair<int, int>>& gate_dist_at_swapstarted, std::vector<std::pair<double, int>>& gate_swapcount_at_swapended);
+    void doSWAP(std::vector<std::pair<int, int>>& routed_gate);
+    bool doGate(std::vector<std::pair<int, int>>& routed_gate);
     // doGate가 되면 pull을 호출하고, pull이 fetch를 호출하는 구조. 그리드를 지속해서 갱신해주는 역할이다.
     void pull(int q_self, int now);
     void fetch(int q_self);
