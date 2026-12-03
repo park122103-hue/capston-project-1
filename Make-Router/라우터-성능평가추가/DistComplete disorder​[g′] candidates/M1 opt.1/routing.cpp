@@ -16,7 +16,7 @@
 #include "QCompiler.h"
 
 // gate_id에 해당하는 게이트가 pop 되었으므로 pull
-// 전부 당기기+Glist에서 당겨오기까지.
+// 전부 당기기+Dlist에서 당겨오기까지(fatch).
 void QCompiler::pull(int q_self, int now) {
 	if (grid[q_self][now] != -1) return;  // 오류 방지
 	if (now + 1 == T) {  // 만약 (비어있는)현재의 격자가 grid의 끝이라면 grid를 갱신한다
@@ -38,7 +38,7 @@ void QCompiler::pull(int q_self, int now) {
 	pull(q_other, now + 1);
 }
 
-// q_self의 다음 게이트를 Glist에서 당겨오기
+// q_self의 다음 게이트를 Dlist에서 당겨오기
 void QCompiler::fetch(int q_self) {
 	if (grid[q_self][T - 1] != -1) return;  // 오류 방지
 	if (top[q_self] >= Dlist[q_self].size()) return;  // 만약 패치할 것이 Dlist에 남아있지 않으면 return;
@@ -77,41 +77,12 @@ double QCompiler::getCostOH(int Q_self, int Q_cand) {
 	return overhead;
 }
 
-void QCompiler::routing(std::vector<std::pair<int, int>>& routing_list, std::vector<std::pair<int, int>>& gate_dist_at_swapstarted, std::vector<std::pair<double, int>>& gate_swapcount_at_swapended) {
+void QCompiler::routing(std::vector<std::pair<int, int>>& routing_list) {
 	// 라우터
 	bool flag = true;
-	while (flag) {
-		// ================ 성능평가 ===============
-		for (int q_self = 0; q_self < num_lq; q_self++) {
-			if (grid[q_self][0] != -1 && gate_dist_at_swapstarted[grid[q_self][0]].first == 0) {  // 라우팅 하기 전 임박 게이트들 중 체크 안된 것 있는지 본다.
-				int q0 = qc[grid[q_self][0]].first;
-				int q1 = qc[grid[q_self][0]].second;
-				gate_dist_at_swapstarted[grid[q_self][0]].first = dist[l2p[q0]][l2p[q1]];  // 임박 게이트간 거리를 저장하고
-				gate_dist_at_swapstarted[grid[q_self][0]].second = routing_list.size();  // 임박 게이트의 첫 등록의 인덱스(routing_list)를 저장한다.
-			}
-		}
-		// ================ 성능평가 ===============
-		if (!doGate(routing_list, gate_dist_at_swapstarted, gate_swapcount_at_swapended)) {
-			// ================ 성능평가 ===============
-			int count = 0;
-			std::vector<bool> checked(num_lq, false);
-			for (int q_self = 0; q_self < num_lq; q_self++) {
-				if (!checked[q_self] && grid[q_self][0] != -1) {
-					count++;
-					checked[qc[grid[q_self][0]].first] = true;
-					checked[qc[grid[q_self][0]].second] = true;
-				}
-			}
-			checked.assign(num_lq, false);
-			for (int q_self = 0; q_self < num_lq; q_self++) {
-				if (!checked[q_self] && grid[q_self][0] != -1) {
-					gate_swapcount_at_swapended[grid[q_self][0]].first += 1.0 / count;  // 스왑 수는 공평하게 분배한다.
-					checked[qc[grid[q_self][0]].first] = true;
-					checked[qc[grid[q_self][0]].second] = true;
-				}
-			}
-			// ================ 성능평가 ===============
-			doSWAP(routing_list, gate_dist_at_swapstarted, gate_swapcount_at_swapended);
+	while (flag) 
+		if (!doGate(routing_list)) {
+			doSWAP(routing_list);
 		}
 		// 다음 실행할 게이트가 하나도 없으면 끝낸다.
 		flag = false;
@@ -121,7 +92,7 @@ void QCompiler::routing(std::vector<std::pair<int, int>>& routing_list, std::vec
 	}
 }
 
-void QCompiler::doSWAP(std::vector<std::pair<int, int>>& routing_list, std::vector<std::pair<int, int>>& gate_dist_at_swapstarted, std::vector<std::pair<double, int>>& gate_swapcount_at_swapended) {
+void QCompiler::doSWAP(std::vector<std::pair<int, int>>& routing_list) {
 	int best_Q_self = -1;
 	int best_Q_cand = -1;
 	double best_cost_overhead = 1e9;
@@ -153,18 +124,13 @@ void QCompiler::doSWAP(std::vector<std::pair<int, int>>& routing_list, std::vect
 	p2l[best_Q_cand] = q_self;
 }
 
-bool QCompiler::doGate(std::vector<std::pair<int, int>>& routing_list, std::vector<std::pair<int, int>>& gate_dist_at_swapstarted, std::vector<std::pair<double, int>>& gate_swapcount_at_swapended) {
+bool QCompiler::doGate(std::vector<std::pair<int, int>>& routing_list) {
 	for (int q_self = 0; q_self < num_lq; q_self++) {
 		if (grid[q_self][0] == -1) continue;
 		int gate_id = grid[q_self][0];
 		int q_control = qc[gate_id].first;
 		int q_target = qc[gate_id].second;
 		if (dist[l2p[q_control]][l2p[q_target]] == 1) {
-
-			// ================ 성능평가 ===============
-			gate_swapcount_at_swapended[grid[q_self][0]].second = routing_list.size();  // q_self에 해당하는 게이트가 라우팅 된다면 라우팅 끝나는 시간을 기록한다.
-			// ================ 성능평가 ===============
-
 			grid[q_control][0] = -1;
 			grid[q_target][0] = -1;
 			pull(q_control, 0);
